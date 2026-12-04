@@ -64,6 +64,25 @@ public final class ConfluenceSupport {
     }
 
     /**
+     * 运行时探测 QShop 是否提供价格显示钩子。
+     *
+     * <p>不比对版本号，直接看方法在不在——版本号可能被改，方法签名不会骗人。
+     * 旧版 QShop 缺这个方法时返回 {@code false}，调用方据此跳过注册，
+     * 商店继续用 QShop 原来的铜币数字。</p>
+     */
+    public static boolean priceDisplaySupported() {
+        try {
+            ClassLoader loader = ConfluenceSupport.class.getClassLoader();
+            Class<?> displayInterface = Class.forName("com.qshop.api.CurrencyPriceDisplay", false, loader);
+            Class<?> apiType = Class.forName("com.qshop.api.QShopAddonApi", false, loader);
+            apiType.getMethod("registerPriceDisplay", displayInterface);
+            return true;
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
+    /**
      * 不会加载类的探测，可以安全地在 Mixin 配置准备阶段调用。
      *
      * <p>先查 Forge 的模组列表（最权威），拿不到时退回资源查找。</p>

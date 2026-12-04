@@ -4,5 +4,9 @@
   "qshop_confluence.command.confluence_missing": "未检测到 Confluence，绑定未生效。",
   "qshop_confluence.command.balance": "Confluence 钱币: %s（QShop 读到的余额: %s）",
   "qshop_confluence.command.set": "已将绑定货币余额设为 %s",
-  "qshop_confluence.tooltip.npc_sell_price": "卖出："
+  "qshop_confluence.tooltip.npc_sell_price": "卖出：",
+  "qshop_confluence.unit.platinum_short": "铂",
+  "qshop_confluence.unit.gold_short": "金",
+  "qshop_confluence.unit.silver_short": "银",
+  "qshop_confluence.unit.copper_short": "铜"
 }

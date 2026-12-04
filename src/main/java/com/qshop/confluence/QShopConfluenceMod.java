@@ -17,10 +17,13 @@ import org.slf4j.Logger;
  *   <li>QShop 保存绑定货币的总余额，背包可容纳的部分显示为 Confluence 钱币；</li>
  *   <li>钱币超出当前背包容量的部分作为 QShop 储备，离线交易也走同一总账；</li>
  *   <li>钱币相关背包操作后同步到 QShop 总余额，并定期兜底检查；</li>
- *   <li>出售箱显示该货币的价格时改用 Confluence 面额格式。</li>
+ *   <li>出售箱显示该货币的价格时改用 Confluence 面额格式；</li>
+ *   <li>商店价格按铂金币 / 金币 / 银币 / 铜币面额显示（走 QShop 的价格显示钩子）。</li>
  * </ul>
  *
- * <p>本模组不修改 QShop 源码，全部通过 Mixin 接入 QShop 的钱包入口。</p>
+ * <p>钱包与交易入口全部通过 Mixin 接入 QShop，不改动 QShop 的钱包实现。价格显示是唯一的例外：
+ * 它注册到 QShop 公开的 {@code QShopAddonApi#registerPriceDisplay}，因为 QShop 需要知道
+ * “这个货币有面额”才能把格子、悬停与交易面板一起画对；旧版 QShop 没有该接口时自动跳过。</p>
  */
 @Mod(QShopConfluenceMod.MODID)
 public class QShopConfluenceMod {
@@ -35,6 +38,7 @@ public class QShopConfluenceMod {
         ModLoadingContext.get().registerConfig(ModConfig.Type.COMMON, BridgeConfig.SPEC,
                 "qshop-confluence-common.toml");
         MinecraftForge.EVENT_BUS.register(BridgeEvents.class);
+        QShopPriceDisplayHook.register();
         logStartupState();
     }
 

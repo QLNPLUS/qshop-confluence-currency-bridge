@@ -30,6 +30,17 @@ public final class ConfluenceCurrencyFormat {
             COPPER_PER_SILVER,
             1L,
     };
+    /** 面额简称的翻译键；紧凑文本用，跟随客户端语言。 */
+    private static final String[] SHORT_KEYS = {
+            "qshop_confluence.unit.platinum_short",
+            "qshop_confluence.unit.gold_short",
+            "qshop_confluence.unit.silver_short",
+            "qshop_confluence.unit.copper_short",
+    };
+    /** 各面额的显示色，与 Confluence 价格 tooltip 的配色一致。 */
+    private static final int[] UNIT_COLORS = {-4_996_668, -3_891_380, -4_532_777, -3_837_899};
+    /** MC 默认字体里一个空格的宽度。 */
+    private static final int SPACE_WIDTH_PX = 4;
 
     /** 极值保护：超过这个铜币数就不再是 long 能精确表示的范围。 */
     private static final double MAX_COPPER = 9.0E18D;
@@ -82,14 +93,13 @@ public final class ConfluenceCurrencyFormat {
                 "tooltip.price.platinum", "tooltip.price.gold",
                 "tooltip.price.silver", "tooltip.price.copper"
         };
-        int[] colors = {-4_996_668, -3_891_380, -4_532_777, -3_837_899};
         MutableComponent result = Component.empty();
         long remaining = Math.max(0L, copper);
         for (int index = 0; index < values.length; index++) {
             long count = remaining / values[index];
             remaining %= values[index];
             if (count > 0L) {
-                Style style = Style.EMPTY.withColor(colors[index]);
+                Style style = Style.EMPTY.withColor(UNIT_COLORS[index]);
                 result.append(Component.literal(count + " ").withStyle(style))
                         .append(Component.translatable(keys[index]).withStyle(style));
             }
@@ -103,5 +113,109 @@ public final class ConfluenceCurrencyFormat {
      */
     public static String toPlainString(double amount) {
         return toComponent(amount).getString();
+    }
+
+    /**
+     * 把铜币总额拆成 铂 / 金 / 银 / 铜 四档数量，顺序与 {@link #UNIT_VALUES} 一致。
+     *
+     * <p>纯算术、不碰翻译：这是面额显示的唯一定义处，负数按 0 处理。</p>
+     */
+    public static long[] denominations(long copper) {
+        long[] counts = new long[UNIT_VALUES.length];
+        long remaining = Math.max(0L, copper);
+        for (int index = 0; index < UNIT_VALUES.length; index++) {
+            counts[index] = remaining / UNIT_VALUES[index];
+            remaining %= UNIT_VALUES[index];
+        }
+        return counts;
+    }
+
+    /**
+     * 完整面额组件，用于悬停浮窗与交易面板（{@code 2 金币 2 银币}）。
+     *
+     * <p>每一档用自己币种的颜色，与 Confluence 的价格 tooltip 一致。</p>
+     */
+    public static Component toFullComponent(double amount) {
+        long[] counts = denominations(toCopper(amount));
+        MutableComponent result = Component.empty();
+        boolean first = true;
+        for (int index = 0; index < counts.length; index++) {
+            if (counts[index] <= 0L) {
+                continue;
+            }
+            Style style = denominationStyle(index);
+            if (!first) {
+                result.append(Component.literal(" "));
+            }
+            result.append(Component.literal(counts[index] + " ").withStyle(style))
+                    .append(Component.translatable(UNIT_KEYS[index]).withStyle(style));
+            first = false;
+        }
+        if (first) {
+            Style style = denominationStyle(UNIT_KEYS.length - 1);
+            result.append(Component.literal("0 ").withStyle(style))
+                    .append(Component.translatable(UNIT_KEYS[UNIT_KEYS.length - 1]).withStyle(style));
+        }
+        return result;
+    }
+
+    /**
+     * 紧凑面额组件，用于窄格子：币名用简称，数值与单位之间、各档之间都留一个空格
+     * （{@code 18 银 60 铜}），每档带自己的币种颜色。
+     *
+     * <p>从大面额开始逐级追加，若再加下一档会超出 {@code budgetPx} 像素宽就停下，保留已经放下的
+     * 高位面额——格子里省掉的只是更小的零头，悬停浮窗仍给出完整值。</p>
+     *
+     * <p>宽度按 MC 默认字体估算：汉字 9px、半角数字 6px、空格 4px。预算由 QShop 按格子宽度给出，
+     * 所以这里能跟着布局（7x3 / 8x4）一起收放。</p>
+     */
+    public static Component toCompactComponent(double amount, int budgetPx) {
+        long[] counts = denominations(toCopper(amount));
+        MutableComponent result = Component.empty();
+        int used = 0;
+        boolean first = true;
+        for (int index = 0; index < counts.length; index++) {
+            long count = counts[index];
+            if (count <= 0L) {
+                continue;
+            }
+            String unit = shortUnitName(index);
+            int partWidth = estimatedWidth(Long.toString(count)) + SPACE_WIDTH_PX + estimatedWidth(unit);
+            if (!first && used + SPACE_WIDTH_PX + partWidth > budgetPx) {
+                break;
+            }
+            Style style = denominationStyle(index);
+            if (!first) {
+                result.append(Component.literal(" "));
+                used += SPACE_WIDTH_PX;
+            }
+            result.append(Component.literal(count + " ").withStyle(style))
+                    .append(Component.literal(unit).withStyle(style));
+            used += partWidth;
+            first = false;
+        }
+        if (first) {
+            Style style = denominationStyle(counts.length - 1);
+            result.append(Component.literal("0 ").withStyle(style))
+                    .append(Component.literal(shortUnitName(counts.length - 1)).withStyle(style));
+        }
+        return result;
+    }
+
+    private static Style denominationStyle(int index) {
+        return Style.EMPTY.withColor(UNIT_COLORS[index]);
+    }
+
+    /** 面额简称；取本模组的翻译键，因此跟随客户端语言。 */
+    private static String shortUnitName(int index) {
+        return Component.translatable(SHORT_KEYS[index]).getString();
+    }
+
+    private static int estimatedWidth(CharSequence text) {
+        int width = 0;
+        for (int i = 0; i < text.length(); i++) {
+            width += text.charAt(i) < 0x80 ? (text.charAt(i) == ' ' ? SPACE_WIDTH_PX : 6) : 9;
+        }
+        return width;
     }
 }
