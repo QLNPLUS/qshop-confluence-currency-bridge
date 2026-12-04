@@ -29,6 +29,8 @@ ordering = "NONE"
 side = "BOTH"
 
 # QShop 是硬依赖：本模组的工作方式就是接管 QShop 的钱包入口。
+# 范围保持 1.8.0 起：旧版 QShop 依然能跑（面额显示自动关闭，商店显示原有铜币数字），
+# 1.9.0 起才有 QShopAddonApi#registerPriceDisplay，商店价格才会按面额展开。
 [[dependencies.${mod_id}]]
 modId = "qshop"
 type = "required"
