@@ -30,7 +30,7 @@ side = "BOTH"
 [[dependencies.${mod_id}]]
 modId = "qshop"
 mandatory = true
-versionRange = "[1.8.0,)"
+versionRange = "[2.0.0,3.0)"
 ordering = "AFTER"
 side = "BOTH"
 

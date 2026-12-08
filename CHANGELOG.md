@@ -1,5 +1,13 @@
 # 更新日志
 
+## 2.0.0
+
+### Forge 1.20.1
+
+- 全面适配 QShop 2.0.0：`ConfluenceWallet` 实现 `IWallet` 新增的 4 个动态价格交易量方法（`getDynamicVolume`、`addDynamicVolume`、`clearDynamicVolume`、`clearDynamicVolumesWithPrefix`），避免动态价格触发 `AbstractMethodError`。
+- 适配 QShop Sell Box 2.0.0 的 `buildSoldMessage` 单/多货币出售提示，绑定货币继续以 Confluence 钱币面额格式显示。
+- `qshop` 依赖范围更新为 `[2.0.0,3.0)`。
+
 ## 1.2.0
 
 ### Forge 1.20.1

@@ -99,6 +99,26 @@ public final class ConfluenceWallet implements IWallet {
     }
 
     @Override
+    public long getDynamicVolume(String key, String period) {
+        return base.getDynamicVolume(key, period);
+    }
+
+    @Override
+    public void addDynamicVolume(String key, long amount, String period) {
+        base.addDynamicVolume(key, amount, period);
+    }
+
+    @Override
+    public void clearDynamicVolume(String key) {
+        base.clearDynamicVolume(key);
+    }
+
+    @Override
+    public void clearDynamicVolumesWithPrefix(String prefix) {
+        base.clearDynamicVolumesWithPrefix(prefix);
+    }
+
+    @Override
     public void copyFrom(IWallet other) {
         IWallet source = other instanceof ConfluenceWallet wallet ? wallet.base : other;
         base.copyFrom(source);
