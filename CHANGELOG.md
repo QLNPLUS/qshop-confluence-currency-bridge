@@ -1,5 +1,19 @@
 # 更新日志
 
+## 2.0.1
+
+### Forge 1.20.1
+
+- 跟进 Confluence 1.2.14 与 MesdagPortLib 1.3.4。桥接用到的 Confluence API 在 1.2.14 中全部保持原样：
+  `PlayerUtils`、`PrefixUtils#getReforgeCost`、`NPCTradeMenu#sellCarried / getSellPrice`、`ValueComponent`、
+  `CoinItem`、`ExtraInventory`，以及猪猪存钱罐的 `PlayerPiggyBankContainer#of(Player) / getTotalMoney /
+  setTotalMoney`。唯一变化是 1.2.14 把 `PlayerPiggyBankContainer` 的无参构造与 `setOwner` 换成了
+  `IPortAttachmentHolder` 构造注入，桥接没有用到这两个成员，所以代码无需改动。
+- 编译坐标与开发运行时前置升级到 Confluence 1.2.14（file 10168196）/ PortLib 1.3.4（file 10077611），
+  开发依赖跟随 QShop 2.2.0；`mods.toml` 仍声明 `confluence [1.2.13,)` 与 `qshop [2.0.0,3.0)`，
+  1.2.13 与 1.2.14 都能运行。
+- GameTest 在 Confluence 1.2.14 + PortLib 1.3.4 + QShop 2.2.0 + Sell Box 2.0.0 下 18/18 通过。
+
 ## 2.0.0
 
 ### Forge 1.20.1
