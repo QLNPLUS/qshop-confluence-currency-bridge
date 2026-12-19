@@ -1,5 +1,19 @@
 # 更新日志
 
+## 2.0.2
+
+### Forge 1.20.1
+
+- 跟进 Confluence 1.2.15（file 10248807）/ PortLib 1.3.4。1.2.15 把 NPC 交易的入账调用移进了新的结算 lambda：
+  `NPCTradeMenu#sellCarried` 的铜币入账改在 `lambda$sellCarried$1(...)` 里执行，`creditFromInventory` 改在
+  `lambda$quickMoveStack$0(...)` 里执行，二者都经 `settle(ServerPlayer, NPCTradeEvent$Transaction, BooleanSupplier)`
+  触发。旧注入点因此找不到目标，`NPCTradeMenu` 转换失败，服务器启动即报
+  `Failed to create mod instance. ModID: confluence`。两个交易注入现在同时覆盖旧路径与新 lambda，并都带
+  `require = 0`，1.2.14 与 1.2.15 都能启动。
+- `getSellPrice` 注入、`PlayerUtils`、`PrefixUtils#getReforgeCost`、`ValueComponent`、`CoinItem`、
+  `ExtraInventory`、`PlayerPiggyBankContainer#of(Player) / getTotalMoney / setTotalMoney` 在 1.2.15 中没有变化。
+- GameTest 在 Confluence 1.2.15 + PortLib 1.3.4 + QShop 2.2.0 + Sell Box 2.0.0 下 22/22 通过。
+
 ## 2.0.1
 
 ### Forge 1.20.1

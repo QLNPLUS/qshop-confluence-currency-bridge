@@ -51,7 +51,8 @@ public abstract class NPCTradeMenuMixin implements NPCTradeMenuAccess {
     // m_7648_, while the deobfuscated development runtime exposes quickMoveStack.
     @Redirect(method = {
             "quickMoveStack(Lnet/minecraft/world/entity/player/Player;I)Lnet/minecraft/world/item/ItemStack;",
-            "m_7648_(Lnet/minecraft/world/entity/player/Player;I)Lnet/minecraft/world/item/ItemStack;"
+            "m_7648_(Lnet/minecraft/world/entity/player/Player;I)Lnet/minecraft/world/item/ItemStack;",
+            "lambda$quickMoveStack$0(Lnet/minecraft/world/inventory/Slot;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/server/level/ServerPlayer;J)Z"
     },
             at = @At(value = "INVOKE", target = "Lorg/confluence/mod/util/PlayerUtils;"
                     + "creditFromInventory(Lnet/minecraft/world/entity/player/Player;I"
@@ -81,14 +82,24 @@ public abstract class NPCTradeMenuMixin implements NPCTradeMenuAccess {
         return true;
     }
 
+    // Confluence 1.2.14 credits the copper directly inside sellCarried; 1.2.15 routes
+    // the same call through the lambda handed to settle(...), so both are redirected.
     @Redirect(method = "sellCarried(Lnet/minecraft/server/level/ServerPlayer;)V",
             at = @At(value = "INVOKE", target = "Lorg/confluence/mod/util/PlayerUtils;"
-                    + "credit(Lnet/minecraft/world/entity/player/Player;J)Z"), remap = false)
+                    + "credit(Lnet/minecraft/world/entity/player/Player;J)Z"), remap = false, require = 0)
     private boolean qshop_confluence$creditCursorSale(Player player, long copper) {
         if (player instanceof ServerPlayer serverPlayer) {
             return ConfluenceCurrencyBridge.credit(serverPlayer, copper);
         }
         return PlayerUtils.credit(player, copper);
+    }
+
+    @Redirect(method = "lambda$sellCarried$1(Lnet/minecraft/world/item/ItemStack;"
+            + "Lnet/minecraft/server/level/ServerPlayer;J)Z",
+            at = @At(value = "INVOKE", target = "Lorg/confluence/mod/util/PlayerUtils;"
+                    + "credit(Lnet/minecraft/world/entity/player/Player;J)Z"), remap = false, require = 0)
+    private boolean qshop_confluence$creditSettleSale(Player player, long copper) {
+        return qshop_confluence$creditCursorSale(player, copper);
     }
 
     @Inject(method = "getSellPrice(Lnet/minecraft/world/item/ItemStack;)J", at = @At("RETURN"),
