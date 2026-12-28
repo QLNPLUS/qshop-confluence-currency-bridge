@@ -1,5 +1,25 @@
 # 更新日志
 
+## 2.0.3
+
+### Forge 1.20.1
+
+- 跟进 Confluence 1.2.16（file 10650715）/ PortLib 1.4.0（file 10650679）。1.2.16 把重铸费用改为按 NPC 情绪计算：
+  `PrefixUtils#getReforgeCost(Player, ItemStack)` 变成转发到新的三参重载
+  `getReforgeCost(Player, ItemStack, NPCMood)`，基础价改由 `ValueComponent#getValueLong(ItemStack, int)`（long）
+  读取，旧的两参路径不再调用 `ValueComponent#getValue(int)`。桥接的重铸报价 Redirect 因此找不到注入点
+  （`require = 1`）并让 `PrefixUtils` 转换失败。现在同时覆盖两参旧路径与三参新路径（`require = 0`），
+  1.2.15 与 1.2.16 都能用。
+- 1.2.16 没有改动 NPC 交易链：`NPCTradeMenu#sellCarried / getSellPrice / settle`、`lambda$sellCarried$1`、
+  `lambda$quickMoveStack$0`、`PlayerUtils#credit / creditFromInventory`、`BaseNPC#getMood`、
+  `NPCTradeMenu$Buyback` 与 `refundablePurchases` 字段、`ExtraInventory`、`CoinItem`、`PlayerPiggyBankContainer`
+  均保持原样；`BaseNPC` 的 `mood` 字段改成私有、构造器变了，但桥接只调 `getMood()`（反射，带异常兜底）。
+- 1.2.16 在 `playerDropsMoney=false` 时改由 Confluence 自己把掉落的钱币放回玩家背包
+  （`LivingEntityEvents#drops$Low` 用 `removeIf(lambda$drops$Low$0)` 把 COINS 掉落写回 `Inventory` 并移除掉落物），
+  桥接原先只在 LOWEST 拦截掉落，此时掉落列表已被清空，复制出来的钱币会叠回身上（copy-drop 测试因此失败）。
+  拦截逻辑现在同时挂在 HIGH（Confluence 的 LOW 监听之前）与 LOWEST，1.2.16 的还原路径不再能把钱币放回去。
+- GameTest 在 Confluence 1.2.16 + PortLib 1.4.0 + QShop 2.2.0 + Sell Box 2.0.0 下 22/22 通过。
+
 ## 2.0.2
 
 ### Forge 1.20.1

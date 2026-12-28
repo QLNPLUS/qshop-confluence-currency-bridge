@@ -119,8 +119,24 @@ public final class BridgeEvents {
      * <p>只把“确实从玩家身上消失”的那部分按钱包余额记回（钱包是唯一真相），因此既不会掉钱，
      * 也不会凭空多出钱。</p>
      */
+    /**
+     * Confluence 1.2.16 restores coin drops straight into the player inventory when
+     * {@code playerDropsMoney} is off: {@code LivingEntityEvents#drops$Low} removes those drops and
+     * puts them back at LOW priority, so by the LOWEST hook the drops list is already empty and a
+     * copied coin stack would sit on top of the carried coins. Running the same interception at
+     * HIGH takes the coin drops out before Confluence can restore them.
+     */
+    @SubscribeEvent(priority = EventPriority.HIGH)
+    public static void onPlayerDropsEarly(LivingDropsEvent event) {
+        interceptCoinDrops(event);
+    }
+
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void onPlayerDrops(LivingDropsEvent event) {
+        interceptCoinDrops(event);
+    }
+
+    private static void interceptCoinDrops(LivingDropsEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer player)
                 || !ConfluenceCurrencyBridge.active()
                 || ConfluenceSupport.playerDropsMoney()) {
